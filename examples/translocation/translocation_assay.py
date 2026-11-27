@@ -14,7 +14,14 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
+from rich.progress import (
+    BarColumn,
+    MofNCompleteColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
 from translocation_assay_io import (
     InputFormat,
     ReaderBackend,
@@ -43,7 +50,9 @@ SEGMENTATION_SCENE = None
 
 def _default_inputfile() -> Path:
     """Return the assay input from the workshop's shared data directory."""
-    return Path(__file__).resolve().parents[2] / "data" / "transloc_gfp_dapi_0_2micron.czi"
+    return (
+        Path(__file__).resolve().parents[2] / "data" / "transloc_gfp_dapi_0_2micron.czi"
+    )
 
 
 def _default_czi_path() -> Path:
@@ -95,7 +104,11 @@ def run_analysis(
     if (ring_width_um is None) == (ring_width_px is None):
         raise ValueError("Specify exactly one ring width in microns or pixels.")
     requested_ring_width = ring_width_um if ring_width_um is not None else ring_width_px
-    if requested_ring_width is None or not np.isfinite(requested_ring_width) or requested_ring_width <= 0:
+    if (
+        requested_ring_width is None
+        or not np.isfinite(requested_ring_width)
+        or requested_ring_width <= 0
+    ):
         raise ValueError("Ring width must be a finite value greater than zero.")
     if min_nucleus_area_px < 1 or min_nucleus_distance_px < 1:
         raise ValueError("Nucleus area and peak distance must be positive integers.")
@@ -110,19 +123,31 @@ def run_analysis(
 
     input_path = Path(czi_path)
     detected_format = resolve_input_format(input_path, input_format)
-    plate_layout = load_plate_layout(plate_layout_path) if plate_layout_path is not None else _plate_layout()
+    plate_layout = (
+        load_plate_layout(plate_layout_path)
+        if plate_layout_path is not None
+        else _plate_layout()
+    )
     if detected_format == "czi":
         LOGGER.info("Running czitools HCS_check on %s", input_path)
         _run_hcs_check(input_path)
     assay_input = load_assay_input(input_path, input_format, reader_backend)
     metadata = assay_input.metadata
     scene_wells = assay_input.scene_wells
-    if plate_layout_path is not None and (missing_wells := set(scene_wells.values()) - set(plate_layout)):
-        raise ValueError(f"Acquired wells are missing from the layout: {sorted(missing_wells)}")
+    if plate_layout_path is not None and (
+        missing_wells := set(scene_wells.values()) - set(plate_layout)
+    ):
+        raise ValueError(
+            f"Acquired wells are missing from the layout: {sorted(missing_wells)}"
+        )
     if metadata.hcs is None:
         raise ValueError("No HCS plate is available for analysis.")
     pixel_spacing_um = assay_input.pixel_spacing_um
-    LOGGER.info("Input format: %s; reader: %s", assay_input.input_format, assay_input.reader_backend)
+    LOGGER.info(
+        "Input format: %s; reader: %s",
+        assay_input.input_format,
+        assay_input.reader_backend,
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if ring_width_um is not None:
@@ -131,9 +156,7 @@ def run_analysis(
             ring_width_um / pixel_spacing_um[0],
             ring_width_um / pixel_spacing_um[1],
         )
-        ring_width_label = (
-            f"{ring_width_um:g} um ({ring_width_equivalent_px_yx[0]:g} px Y, {ring_width_equivalent_px_yx[1]:g} px X)"
-        )
+        ring_width_label = f"{ring_width_um:g} um ({ring_width_equivalent_px_yx[0]:g} px Y, {ring_width_equivalent_px_yx[1]:g} px X)"
     else:
         assert ring_width_px is not None
         ring_width_equivalent_px_yx = (ring_width_px, ring_width_px)
@@ -141,9 +164,7 @@ def run_analysis(
             ring_width_px * pixel_spacing_um[0],
             ring_width_px * pixel_spacing_um[1],
         )
-        ring_width_label = (
-            f"{ring_width_px:g} px ({ring_width_equivalent_um_yx[0]:g} um Y, {ring_width_equivalent_um_yx[1]:g} um X)"
-        )
+        ring_width_label = f"{ring_width_px:g} px ({ring_width_equivalent_um_yx[0]:g} um Y, {ring_width_equivalent_um_yx[1]:g} um X)"
     if metadata.channelinfo is None:
         raise ValueError("Channel metadata are unavailable.")
     channel_names = list(metadata.channelinfo.names)
@@ -157,7 +178,9 @@ def run_analysis(
                 f"Channel index {index} for {channel} is unavailable; stored channels are {channel_names}."
             )
         if channel_names[index].strip().casefold() != channel.casefold():
-            raise ValueError(f"Expected {channel} at channel index {index}; stored channels are {channel_names}.")
+            raise ValueError(
+                f"Expected {channel} at channel index {index}; stored channels are {channel_names}."
+            )
     with Progress(
         SpinnerColumn(),
         TextColumn("{task.description}"),
@@ -166,10 +189,14 @@ def run_analysis(
         TimeElapsedColumn(),
     ) as progress:
         preparation_label = (
-            "Prepare lazy scenes" if assay_input.reader_backend == "read_stacks" else "Prepare field reader"
+            "Prepare lazy scenes"
+            if assay_input.reader_backend == "read_stacks"
+            else "Prepare field reader"
         )
         preparation_task = progress.add_task(preparation_label, total=None)
-        scene_arrays, dimensions, scene_count, field_reader = assay_input.prepare_scene_inputs()
+        scene_arrays, dimensions, scene_count, field_reader = (
+            assay_input.prepare_scene_inputs()
+        )
         progress.update(preparation_task, total=scene_count, completed=scene_count)
         processing_task = progress.add_task("Process fields", total=scene_count)
 
@@ -222,7 +249,9 @@ def run_analysis(
         "ReaderBackend": assay_input.reader_backend,
         "SegmentationSceneRequested": segmentation_scene,
         "SegmentationSceneShown": (
-            results.segmentation_example[4] if results.segmentation_example is not None else None
+            results.segmentation_example[4]
+            if results.segmentation_example is not None
+            else None
         ),
         "FieldsProcessed": results.fields_processed,
         "ObjectsDetected": len(results.cell_table),
@@ -233,14 +262,20 @@ def run_analysis(
         parameters["InputOmeZarr"] = str(assay_input.path)
     pd.DataFrame(
         [
-            {"SceneIndex": index, "Well": well, "FieldPath": assay_input.field_paths[index]}
+            {
+                "SceneIndex": index,
+                "Well": well,
+                "FieldPath": assay_input.field_paths[index],
+            }
             for index, well in sorted(scene_wells.items())
         ]
     ).to_csv(output_dir / "field_mapping.csv", index=False)
     if plate_layout_path is not None:
         parameters["PlateLayoutFile"] = str(plate_layout_path.resolve())
         parameters["PlateLayoutSnapshot"] = "plate_layout_used.csv"
-        pd.DataFrame([{"Well": well, **assignment} for well, assignment in plate_layout.items()]).to_csv(
+        pd.DataFrame(
+            [{"Well": well, **assignment} for well, assignment in plate_layout.items()]
+        ).to_csv(
             output_dir / "plate_layout_used.csv",
             index=False,
         )
@@ -301,7 +336,9 @@ def main(argv: list[str] | None = None) -> int:
     ring_width_group.add_argument(
         "--ring-width-px",
         type=float,
-        help=("Ring width directly in pixels; alternative to --ring-width-um. Do not supply both ring-width options."),
+        help=(
+            "Ring width directly in pixels; alternative to --ring-width-um. Do not supply both ring-width options."
+        ),
     )
     parser.add_argument("--min-nucleus-area-px", type=int, default=40)
     parser.add_argument("--min-nucleus-distance-px", type=int, default=8)
