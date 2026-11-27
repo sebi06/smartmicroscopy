@@ -15,7 +15,7 @@ import translocation_assay as assay
 import zarr
 
 from translocation_assay_io import load_assay_input, prepare_omezarr_plate, resolve_input_format
-from translocation_assay_utils import save_heatmaps
+from translocation_assay_plotting import save_heatmaps
 
 
 class PlateHeatmapTests(unittest.TestCase):

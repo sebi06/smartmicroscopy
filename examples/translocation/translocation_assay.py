@@ -24,13 +24,13 @@ from translocation_assay_io import (
 from translocation_assay_io import (
     run_hcs_check as _run_hcs_check,
 )
-from translocation_assay_utils import (
+from translocation_assay_analysis import analyze_scenes
+from translocation_assay_core import (
     THRESHOLD_METHODS,
     PlotBackend,
     ThresholdMethod,
-    analyze_scenes,
-    write_analysis_outputs,
 )
+from translocation_assay_plotting import write_analysis_outputs
 from translocation_plate_layout import build_plate_layout as _plate_layout
 from translocation_plate_layout import load_plate_layout
 
@@ -44,6 +44,11 @@ SEGMENTATION_SCENE = None
 def _default_inputfile() -> Path:
     """Return the assay input from the workshop's shared data directory."""
     return Path(__file__).resolve().parents[2] / "data" / "transloc_gfp_dapi_0_2micron.czi"
+
+
+def _default_czi_path() -> Path:
+    """Return the default CZI path under the legacy CLI helper name."""
+    return _default_inputfile()
 
 
 def run_analysis(
@@ -250,11 +255,17 @@ def main(argv: list[str] | None = None) -> int:
         "--input",
         dest="input_path",
         type=Path,
-        default=_default_inputfile(),
+        default=_default_czi_path(),
         help=(
             "Input CZI, OME-Zarr HCS directory, or OZX archive (single-file OME-ZARR). "
             "Default: workshop data/transloc_gfp_dapi_0_2micron.czi."
         ),
+    )
+    parser.add_argument(
+        "--czi",
+        dest="legacy_czi_path",
+        type=Path,
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--input-format",
@@ -327,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    input_path = args.input_path
+    input_path = args.legacy_czi_path or args.input_path
     try:
         resolve_input_format(input_path, args.input_format)
     except (FileNotFoundError, ValueError) as exc:

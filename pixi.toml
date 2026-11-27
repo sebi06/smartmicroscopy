@@ -80,7 +80,7 @@ czitools = { version = ">=0.27.3", extras = ["all"] }
 napari-czitools = "*"
 napari-czann-segment = { version = "*", extras = ["cpu"] }
 napari-zenapi-streaming = { version = ">=0.0.4" }
-napari-virtual-reader = { version = ">=0.3.0" }
+napari-virtual-reader = { version = ">=0.0.4" }
 onnxruntime = "*"
 torch = { version = "*", index = "https://download.pytorch.org/whl/cpu" }
 torchvision = { version = "*", index = "https://download.pytorch.org/whl/cpu" }
